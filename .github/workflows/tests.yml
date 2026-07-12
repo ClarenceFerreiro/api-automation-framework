@@ -28,7 +28,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
-        run: pytest tests/ --html=reports/report.html --self-contained-html -v --tb=short
+        id: pytest
+        run: |
+          pytest tests/ --html=reports/report.html --self-contained-html --junitxml=reports/results.xml -v --tb=short
+          echo "exit_code=$?" >> $GITHUB_OUTPUT
         env:
           PYTHONPATH: src
           BASE_URL: https://dummyjson.com
@@ -41,3 +44,47 @@ jobs:
           name: pytest-report-py${{ matrix.python-version }}
           path: reports/report.html
           if-no-files-found: error
+
+      - name: Notify Telegram
+        if: always()
+        run: |
+          python -c "
+          import os, requests, xml.etree.ElementTree as ET
+
+          bot_token = os.environ['TELEGRAM_BOT_TOKEN']
+          chat_id = os.environ['TELEGRAM_CHAT_ID']
+
+          # Parse JUnit XML for test counts
+          tree = ET.parse('reports/results.xml')
+          root = tree.getroot()
+          tests = root.attrib.get('tests', '?')
+          failures = root.attrib.get('failures', '0')
+          errors = root.attrib.get('errors', '0')
+          skipped = root.attrib.get('skipped', '0')
+          time = root.attrib.get('time', '?')
+
+          status = '✅ PASSED' if int(failures) == 0 and int(errors) == 0 else '❌ FAILED'
+          py_version = '${{ matrix.python-version }}'
+
+          msg = (
+              f'{status} — API Tests (Python {py_version})\n'
+              f'━━━━━━━━━━━━━━━━━━━━\n'
+              f'Total: {tests}\n'
+              f'Passed: {int(tests) - int(failures) - int(errors) - int(skipped)}\n'
+              f'Failed: {failures}\n'
+              f'Errors: {errors}\n'
+              f'Skipped: {skipped}\n'
+              f'Time: {time}s\n'
+              f'━━━━━━━━━━━━━━━━━━━━\n'
+              f'Repo: ClarenceFerreiro/api-automation-framework\n'
+              f'Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+          )
+
+          requests.post(
+              f'https://api.telegram.org/bot{bot_token}/sendMessage',
+              json={'chat_id': chat_id, 'text': msg, 'parse_mode': 'HTML'}
+          )
+          "
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

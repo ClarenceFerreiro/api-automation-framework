@@ -117,6 +117,39 @@ All configuration is via environment variables (or `.env` file):
 
 GitHub Actions runs all 54 tests on every push and PR. HTML reports are uploaded as artifacts.
 
+## Telegram Integration
+
+Three ways to interact with the framework via Telegram:
+
+### 1. CI Notifications
+
+After every GitHub Actions run, a summary is sent to Telegram automatically:
+
+```
+✅ PASSED — API Tests (Python 3.11)
+━━━━━━━━━━━━━━━━━━━━
+Total: 54
+Passed: 54
+Failed: 0
+Errors: 0
+Skipped: 0
+Time: 8.23s
+━━━━━━━━━━━━━━━━━━━━
+Run: https://github.com/...
+```
+
+### 2. Local Run with Telegram Report
+
+```bash
+PYTHONPATH=src python send_report.py
+```
+
+Runs all tests locally and sends a summary to Telegram. Requires `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`.
+
+### 3. Trigger from Telegram
+
+Send `/testapi` to `@testsQAalertt_bot` — triggers the GitHub Actions workflow remotely and replies with a link to monitor the run.
+
 ## Tech stack
 
 - Python 3.11+
