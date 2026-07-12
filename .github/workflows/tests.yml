@@ -57,11 +57,15 @@ jobs:
           # Parse JUnit XML for test counts
           tree = ET.parse('reports/results.xml')
           root = tree.getroot()
-          tests = root.attrib.get('tests', '?')
-          failures = root.attrib.get('failures', '0')
-          errors = root.attrib.get('errors', '0')
-          skipped = root.attrib.get('skipped', '0')
-          time = root.attrib.get('time', '?')
+          # JUnit XML root is <testsuites>, stats are on child <testsuite>
+          suite = root if root.tag == 'testsuite' else root.find('testsuite')
+          if suite is None:
+              suite = root
+          tests = suite.attrib.get('tests', '?')
+          failures = suite.attrib.get('failures', '0')
+          errors = suite.attrib.get('errors', '0')
+          skipped = suite.attrib.get('skipped', '0')
+          time = suite.attrib.get('time', '?')
 
           status = '✅ PASSED' if int(failures) == 0 and int(errors) == 0 else '❌ FAILED'
           py_version = '${{ matrix.python-version }}'
